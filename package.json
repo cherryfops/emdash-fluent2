@@ -1,5 +1,5 @@
 {
-  "name": "emdash-fluent",
+  "name": "emdash-fluent2",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "node": ">=22.23.4"
   },
   "emdash": {
-    "label": "Fluent",
+    "label": "Fluent 2",
     "seed": "seed/seed.json"
   },
   "scripts": {
