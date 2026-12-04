@@ -72,7 +72,8 @@ const headerLogo = siteLogo?.url
 const isLoggedIn = !!Astro.locals.user;
 const lang = getSiteLocale() ?? "en";
 const siteUrl = settingsResult.data?.url || Astro.site?.origin || Astro.url.origin;
-const pageUrl = new URL(Astro.url.pathname, siteUrl);
+const pageUrl = new URL("/", siteUrl);
+pageUrl.pathname = Astro.url.pathname;
 
 const pageCtx = createPublicPageContext({
 	Astro,

@@ -60,6 +60,8 @@ ${items}
 	});
 };
 
+// XML 1.0 rejects these characters even when they are escaped.
+const INVALID_XML_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF\uFFFE\uFFFF]/gu;
 const XML_ESCAPE_PATTERNS = [
 	[/&/g, "&amp;"],
 	[/</g, "&lt;"],
@@ -69,7 +71,7 @@ const XML_ESCAPE_PATTERNS = [
 ] as const;
 
 function escapeXml(str: string): string {
-	let result = str;
+	let result = str.replace(INVALID_XML_CHARACTERS, "\uFFFD");
 	for (const [pattern, replacement] of XML_ESCAPE_PATTERNS) {
 		result = result.replace(pattern, replacement);
 	}
