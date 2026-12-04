@@ -1,0 +1,186 @@
+---
+import { getTaxonomyTermsWithCacheHint, search } from "emdash";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+
+const tagsResult = await getTaxonomyTermsWithCacheHint("tag", {
+	includeCounts: true,
+});
+if (Astro.cache?.enabled) Astro.cache.set(tagsResult.cacheHint);
+
+const tags = [...tagsResult.data]
+	.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+	.slice(0, 10);
+
+const query = Astro.url.searchParams.get("q")?.trim().slice(0, 200) ?? "";
+const results = query
+	? await search(query, {
+		collections: ["posts", "docs", "pages"],
+		locale: Astro.currentLocale,
+		limit: 20,
+	})
+	: null;
+const items = results?.items.filter((result) => result.url && (result.title || result.slug)) ?? [];
+---
+
+<Base title="Search" description="Search posts, pages and documentation." robots="noindex">
+	<header class="band page-header page-header--line">
+		<div class="shell shell--narrow">
+			<p class="eyebrow">Search</p>
+			<h1 class="page-title" style="margin-top:var(--space-3)">Find something</h1>
+			<p class="page-lead">
+				Full-text search across writing, documentation and pages.
+			</p>
+		</div>
+	</header>
+
+	<div class="shell shell--narrow">
+		<div class="search-panel">
+			<form class="search-field" role="search" aria-label="Search page" action="/search">
+				<label for="search-query" class="sr-only">Search the site</label>
+				<input
+					id="search-query"
+					type="search"
+					name="q"
+					class="search-field__input"
+					placeholder="Search the site"
+					value={query}
+					maxlength="200"
+					required
+				/>
+				<button type="submit" class="btn">
+					<Icon name="search" size={18} />
+					Search
+				</button>
+			</form>
+
+			{results && (
+				<section class="search-suggestions" aria-labelledby="search-results">
+					<h2 class="search-suggestions__title" id="search-results">Results for “{query}”</h2>
+					{items.length > 0 ? (
+						<ul class="search-field__results" role="list">
+							{items.map((result) => (
+								<li class="search-result">
+									<a class="search-result__title" href={result.url}>
+										{result.title || result.slug}
+									</a>
+									<span class="search-result__meta">{result.collection}</span>
+									{result.snippet && <p class="search-result__snippet" set:html={result.snippet} />}
+								</li>
+							))}
+						</ul>
+					) : <p>No results found.</p>}
+					{results.nextCursor && <p>Showing the first 20 results. Refine your search to find more.</p>}
+				</section>
+			)}
+
+			{
+				tags.length > 0 && (
+					<section aria-labelledby="popular-tags" class="search-suggestions">
+						<h2 class="search-suggestions__title" id="popular-tags">
+							Popular tags
+						</h2>
+						<div class="chip-row">
+							{tags.map((tag) => (
+								<a href={`/tag/${tag.slug}`} class="chip">
+									{tag.label}
+								</a>
+							))}
+						</div>
+					</section>
+				)
+			}
+
+			<section aria-labelledby="browse" class="search-suggestions">
+				<h2 class="search-suggestions__title" id="browse">Browse</h2>
+				<div class="search-suggestions__links">
+					<a href="/docs" class="search-suggestion">
+						<span class="search-suggestion__icon"><Icon name="book" size={18} /></span>
+						<span>
+							<span class="search-suggestion__title">Documentation</span>
+							<span class="search-suggestion__text">Tokens, components and guides.</span>
+						</span>
+					</a>
+					<a href="/posts" class="search-suggestion">
+						<span class="search-suggestion__icon"><Icon name="type" size={18} /></span>
+						<span>
+							<span class="search-suggestion__title">Writing</span>
+							<span class="search-suggestion__text">Essays and release notes.</span>
+						</span>
+					</a>
+				</div>
+			</section>
+		</div>
+	</div>
+</Base>
+
+<style>
+	.search-panel {
+		padding-block: var(--space-8) var(--space-16);
+	}
+
+	.search-field__results {
+		padding-inline: var(--space-4);
+		list-style: none;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-panel);
+		background: var(--color-surface);
+	}
+
+	.search-suggestions {
+		margin-block-start: var(--space-8);
+	}
+
+	.search-suggestions__title {
+		margin-block-end: var(--space-3);
+		font-size: var(--text-caption);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		color: var(--color-muted);
+	}
+
+	.search-suggestions__links {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.search-suggestion {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-control);
+		background: var(--color-surface);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.search-suggestion:hover {
+		border-color: var(--color-border-strong);
+		background: var(--color-surface-hover);
+		color: var(--color-text);
+	}
+
+	.search-suggestion__icon {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--radius-control);
+		background: var(--color-brand-tint);
+		color: var(--color-brand-text);
+	}
+
+	.search-suggestion__title {
+		display: block;
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.search-suggestion__text {
+		display: block;
+		font-size: var(--text-caption);
+		color: var(--color-muted);
+	}
+</style>

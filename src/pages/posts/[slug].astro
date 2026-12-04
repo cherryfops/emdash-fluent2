@@ -1,0 +1,213 @@
+---
+import type { ContentEntry, InferCollectionData } from "emdash";
+import { decodeSlug, getEmDashCollection, getEmDashEntry, getSeoMeta } from "emdash";
+import { Image, PortableText, WidgetArea } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import Byline from "../../components/Byline.astro";
+import Breadcrumb from "../../components/Breadcrumb.astro";
+import Icon from "../../components/Icon.astro";
+import PostCard from "../../components/PostCard.astro";
+import Toc from "../../components/Toc.astro";
+import { formatDate } from "../../utils/locale";
+import { formatReadingTime, getReadingTime } from "../../utils/reading-time";
+
+type PostEntry = ContentEntry<InferCollectionData<"posts">>;
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: post, error, cacheHint, isPreview } = await getEmDashEntry(
+	"posts",
+	slug,
+);
+if (error) {
+	console.error("Failed to load post:", error);
+	return new Response("Unable to load post", { status: 500 });
+}
+if (!post) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const categories = post.data.terms?.category ?? [];
+const tags = post.data.terms?.tag ?? [];
+const primaryCategory = categories[0] ?? null;
+const publishedAt = post.data.publishedAt ?? null;
+const updatedAt = post.data.updatedAt ?? null;
+const readingTime = formatReadingTime(getReadingTime(post.data.content));
+const bylines = post.data.bylines ?? [];
+const description = post.data.excerpt ?? null;
+const cover = post.data.featured_image;
+let image = cover?.src;
+if (!image && cover && (cover.provider ?? "local") === "local") {
+	const key = cover.meta?.storageKey;
+	const publicUrl = typeof key === "string" ? Astro.locals.emdash?.getPublicMediaUrl?.(key) : undefined;
+	image = publicUrl || (cover.id ? `/_emdash/api/media/file/${encodeURIComponent(cover.id)}` : undefined);
+}
+
+let related: PostEntry[] = [];
+if (primaryCategory) {
+	const relatedResult = await getEmDashCollection("posts", {
+		where: { category: primaryCategory.slug },
+		orderBy: { published_at: "desc" },
+		limit: 4,
+	});
+	if (Astro.cache?.enabled) Astro.cache.set(relatedResult.cacheHint);
+	related = relatedResult.entries
+		.filter((entry) => entry.id !== post.id)
+		.slice(0, 3);
+}
+---
+
+<Base
+	title={getSeoMeta(post).title}
+	description={description}
+	image={image}
+	type="article"
+	publishedTime={publishedAt?.toISOString() ?? null}
+	modifiedTime={updatedAt?.toISOString() ?? null}
+	author={post.data.byline?.displayName ?? null}
+	content={{ collection: "posts", id: post.data.id, slug }}
+>
+	<header class="article-header">
+		<div class="shell">
+			<div class="article-header__inner">
+				<Breadcrumb
+					items={[
+						{ label: "Writing", href: "/posts" },
+						{ label: post.data.title },
+					]}
+				/>
+				{primaryCategory && (
+					<span class="badge badge--brand">{primaryCategory.label}</span>
+				)}
+				<h1 class="article-header__title" {...post.edit.title}>
+					{post.data.title}
+				</h1>
+				{description && (
+					<p class="article-header__lede" {...post.edit.excerpt}>
+						{description}
+					</p>
+				)}
+				<div class="article-header__meta">
+					<Byline bylines={bylines} max={2} size="sm" />
+					{publishedAt && (
+						<span>
+							<Icon name="calendar" size={14} />
+							<time datetime={publishedAt.toISOString()}>
+								{formatDate(publishedAt, "long")}
+							</time>
+						</span>
+					)}
+					<span>
+						<Icon name="clock" size={14} />
+						{readingTime}
+					</span>
+				</div>
+			</div>
+
+			{post.data.featured_image && (
+				<figure class="article-cover" {...post.edit.featured_image}>
+					<Image image={post.data.featured_image} priority />
+				</figure>
+			)}
+		</div>
+	</header>
+
+	<div class="shell">
+		<div class="article-grid">
+			<aside class="article-meta" aria-label="Article details">
+				<div class="article-meta__block">
+					<span class="article-meta__label">Written by</span>
+					<Byline bylines={bylines} layout="list" />
+				</div>
+				<div class="article-meta__block">
+					<span class="article-meta__label">Published</span>
+					<span class="article-meta__value">
+						{publishedAt ? formatDate(publishedAt, "long") : "Unpublished"}
+					</span>
+				</div>
+				<div class="article-meta__block">
+					<span class="article-meta__label">Reading time</span>
+					<span class="article-meta__value">{readingTime}</span>
+				</div>
+				{tags.length > 0 && (
+					<div class="article-meta__block">
+						<span class="article-meta__label">Tags</span>
+						<ul class="chip-row" aria-label="Tags">
+							{tags.map((tag) => (
+								<li>
+									<a href={`/tag/${tag.slug}`} class="chip">
+										{tag.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				)}
+			</aside>
+
+			<article class="article-body">
+				{isPreview && (
+					<div class="callout">
+						<span class="callout__title">Preview</span>
+						This is an unpublished revision. Only signed-in editors can see it.
+					</div>
+				)}
+
+			<div class="prose" {...post.edit.content}>
+					<PortableText value={post.data.content} />
+				</div>
+
+				{tags.length > 0 && (
+					<footer class="article-footer">
+						<h2 class="article-footer__title">Tagged</h2>
+						<ul
+							class="chip-row"
+							style="margin-top:var(--space-3)"
+							aria-label="Tags"
+						>
+							{tags.map((tag) => (
+								<li>
+									<a href={`/tag/${tag.slug}`} class="chip">
+										{tag.label}
+									</a>
+								</li>
+							))}
+						</ul>
+					</footer>
+				)}
+			</article>
+
+			<aside class="article-rail" aria-label="On this page and more">
+				<Toc />
+				<WidgetArea name="sidebar" />
+			</aside>
+		</div>
+
+		{related.length > 0 && (
+			<section
+				class="section section--flush-top"
+				aria-labelledby="continue-reading"
+			>
+				<div class="section-head">
+					<h2 class="section-head__title" id="continue-reading">
+						Continue reading
+					</h2>
+					{primaryCategory && (
+						<a
+							href={`/category/${primaryCategory.slug}`}
+							class="section-head__link"
+						>
+							More in {primaryCategory.label}
+							<Icon name="arrow-right" size={16} />
+						</a>
+					)}
+				</div>
+				<div class="related-grid">
+					{related.map((entry) => (
+						<PostCard post={entry} variant="card" headingLevel={3} />
+					))}
+				</div>
+			</section>
+		)}
+	</div>
+</Base>

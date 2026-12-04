@@ -1,0 +1,114 @@
+---
+import type { ContentEntry, InferCollectionData } from "emdash";
+import { Image } from "emdash/ui";
+import Byline from "./Byline.astro";
+import { formatDate } from "../utils/locale";
+import { formatReadingTime, getReadingTime } from "../utils/reading-time";
+
+interface Props {
+	post: ContentEntry<InferCollectionData<"posts">>;
+	tags?: Array<{ slug: string; label: string }>;
+	category?: string | null;
+	/** card: grid tile. feature: large split card. row: archive list item. */
+	variant?: "card" | "feature" | "row";
+	headingLevel?: 2 | 3;
+	/** Load the image eagerly; use for the largest image above the fold. */
+	priority?: boolean;
+}
+
+const {
+	post,
+	category = null,
+	variant = "card",
+	headingLevel = 3,
+	priority = false,
+} = Astro.props;
+
+const Heading = `h${headingLevel}` as const;
+const href = `/posts/${post.id}`;
+const title = post.data.title || "Untitled";
+const publishedAt = post.data.publishedAt ?? null;
+const readingTime = formatReadingTime(getReadingTime(post.data.content));
+const bylines = post.data.bylines ?? [];
+const eyebrow = category ?? post.data.terms?.category?.[0]?.label ?? null;
+
+const sizes = {
+	card: "(min-width: 1180px) 380px, (min-width: 760px) 45vw, 100vw",
+	feature: "(min-width: 900px) 640px, 100vw",
+	row: "(min-width: 720px) 192px, 120px",
+}[variant];
+
+const image = post.data.featured_image;
+---
+
+{
+	variant === "feature" ? (
+		<article class="feature-card">
+			<div class="feature-card__body">
+				{eyebrow && <span class="eyebrow">{eyebrow}</span>}
+				<Heading class="feature-card__title">
+					<a href={href} {...post.edit.title}>
+						{title}
+					</a>
+				</Heading>
+				{post.data.excerpt && (
+					<p class="feature-card__text" {...post.edit.excerpt}>
+						{post.data.excerpt}
+					</p>
+				)}
+				<div class="feature-card__footer">
+					<Byline bylines={bylines} max={1} size="sm" />
+					<span class="card__date">
+						{publishedAt && (
+							<time datetime={publishedAt.toISOString()}>
+								{formatDate(publishedAt, "long")}
+							</time>
+						)}
+						{publishedAt && " · "}
+						{readingTime}
+					</span>
+				</div>
+			</div>
+			<div class="feature-card__media" {...post.edit.featured_image}>
+				{image ? (
+					<Image image={image} sizes={sizes} priority={priority} />
+				) : (
+					<div class="media-placeholder" aria-hidden="true" />
+				)}
+			</div>
+		</article>
+	) : (
+		<article class:list={["card", variant === "row" && "card--row"]}>
+			<div class="card__media" {...post.edit.featured_image}>
+				{image ? (
+					<Image image={image} sizes={sizes} priority={priority} />
+				) : (
+					<div class="media-placeholder" aria-hidden="true" />
+				)}
+			</div>
+			<div class="card__body">
+				{eyebrow && <span class="card__eyebrow">{eyebrow}</span>}
+				<Heading class="card__title">
+					<a href={href} {...post.edit.title}>
+						{title}
+					</a>
+				</Heading>
+				{post.data.excerpt && (
+					<p class="card__text" {...post.edit.excerpt}>
+						{post.data.excerpt}
+					</p>
+				)}
+				<div class="card__footer">
+					<Byline bylines={bylines} max={1} size="xs" />
+					<span class="card__date">
+						{publishedAt && (
+							<time datetime={publishedAt.toISOString()}>
+								{formatDate(publishedAt, "short")}
+							</time>
+						)}
+					</span>
+				</div>
+			</div>
+		</article>
+	)
+}

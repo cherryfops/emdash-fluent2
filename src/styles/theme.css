@@ -1,0 +1,49 @@
+/*
+  theme.css — the brand override surface.
+
+  Declarations here are unlayered, so they beat the @layer base defaults in
+  fluent.css, tokens.css and prose.css without specificity tricks. This is the
+  only file you need to edit to rebrand the theme.
+
+  Two ways to recolour:
+
+  1. Swap the whole brand ramp (recommended — every brand token, tuck and
+     hover state follows):
+
+       :root {
+         --fl-brand-70: #115ea3;
+         --fl-brand-80: #0f6cbd;
+         --fl-brand-40: #0c3b5e;
+         --fl-brand-160: #ebf3fc;
+         --fl-color-brand-bg: light-dark(var(--fl-brand-80), #115ea3);
+         --fl-color-brand-bg-hover: light-dark(var(--fl-brand-70), #0f6cbd);
+         --fl-color-brand-bg-pressed: var(--fl-brand-40);
+         --fl-color-brand-bg-subtle: light-dark(var(--fl-brand-160), #082338);
+       }
+
+  2. Override the semantic tokens directly:
+
+       :root {
+         --color-brand: light-dark(#0f766e, #2dd4bf);
+         --color-brand-hover: light-dark(#115e59, #5eead4);
+         --color-on-brand: #ffffff;
+         --color-brand-tint: light-dark(#effcf9, #042f2e);
+       }
+
+  Set --color-brand, --color-brand-hover, --color-brand-pressed and
+  --color-on-brand together so buttons stay legible. --color-link drives body
+  links; it is a different token on purpose (links need more contrast than a
+  button background at small sizes).
+
+  Typography: --font-body and --font-mono are the stacks. Selawik is
+  self-hosted in public/fonts; add another @font-face in fluent.css if you
+  swap the face. --font-heading defaults to --font-body.
+
+  Geometry: --radius-control, --radius-card, --radius-panel and the --space-*
+  scale are the levers. Keep controls at 4px and cards at 8px if you want the
+  layout to stay recognisably Fluent.
+*/
+
+:root {
+	/* Fluent 2 defaults are used as-is. Rebrand here. */
+}

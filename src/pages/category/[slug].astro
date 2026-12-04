@@ -1,0 +1,126 @@
+---
+import { decodeSlug, getEmDashCollection, getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostCard from "../../components/PostCard.astro";
+import Breadcrumb from "../../components/Breadcrumb.astro";
+import Icon from "../../components/Icon.astro";
+import Pagination from "../../components/Pagination.astro";
+import { isInvalidCursorError } from "../../utils/pagination";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const termsResult = await getTaxonomyTermsWithCacheHint("category", {
+	includeCounts: true,
+});
+const term = termsResult.data.find((item) => item.slug === slug) ?? null;
+if (!term) return Astro.rewrite("/404");
+
+const basePath = `/category/${term.slug}`;
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const { entries: posts, error, cacheHint, nextCursor } = await getEmDashCollection("posts", {
+	where: { category: term.slug },
+	orderBy: { published_at: "desc" },
+	limit: 24,
+	cursor,
+});
+if (isInvalidCursorError(error)) return Astro.redirect(basePath);
+if (error) throw error;
+if (Astro.cache?.enabled) {
+	Astro.cache.set(termsResult.cacheHint);
+	Astro.cache.set(cacheHint);
+}
+
+const siblings = termsResult.data.filter((item) => item.slug !== term.slug);
+---
+
+<Base
+	title={`${term.label} — Writing`}
+	description={`Posts filed under ${term.label}.`}
+>
+	<header class="band page-header page-header--line">
+		<div class="shell">
+			<Breadcrumb items={[{ label: "Writing", href: "/posts" }, { label: term.label }]} />
+			<p class="eyebrow">Category</p>
+			<h1 class="page-title" style="margin-top:var(--space-3)">{term.label}</h1>
+			<p class="page-lead">
+				Posts filed under {term.label}.
+				{siblings.length > 0 && " Browse another category below."}
+			</p>
+		</div>
+	</header>
+
+	<section class="section">
+		<div class="shell">
+			<nav class="filter-bar" aria-label="Categories">
+				<a href="/posts" class="filter-bar__item">All</a>
+				{termsResult.data.map((item) => (
+					<a
+						href={`/category/${item.slug}`}
+						class="filter-bar__item"
+						aria-current={item.slug === term.slug ? "page" : undefined}
+					>
+						{item.label}
+					</a>
+				))}
+			</nav>
+
+			{
+				posts.length > 0 ? (
+					<div class="card-grid">
+						{posts.map((post) => (
+							<PostCard post={post} variant="card" headingLevel={2} category={term.label} />
+						))}
+					</div>
+				) : (
+					<div class="empty">
+					<h2 class="empty__title">{cursor ? "No more posts" : "Nothing filed here yet"}</h2>
+						<p class="empty__text">
+							Posts assigned to {term.label} will appear on this page.
+						</p>
+						<div class="empty__actions">
+							<a href="/posts" class="btn btn--secondary">
+								<Icon name="chevron-left" size={16} />
+								All writing
+							</a>
+						</div>
+					</div>
+				)
+			}
+			<Pagination basePath={basePath} cursor={cursor} nextCursor={nextCursor} />
+		</div>
+	</section>
+</Base>
+
+<style>
+	.filter-bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		margin-block-end: var(--space-6);
+		padding-block-end: var(--space-4);
+		border-block-end: 1px solid var(--color-border);
+	}
+
+	.filter-bar__item {
+		display: inline-flex;
+		align-items: center;
+		height: var(--control-height);
+		padding-inline: var(--space-3);
+		border-radius: var(--radius-control);
+		color: var(--color-text-secondary);
+		font-size: var(--text-body);
+		text-decoration: none;
+	}
+
+	.filter-bar__item:hover {
+		background: var(--color-surface-hover);
+		color: var(--color-text);
+	}
+
+	.filter-bar__item[aria-current] {
+		background: var(--color-brand-tint);
+		color: var(--color-brand-text);
+		font-weight: var(--font-weight-semibold);
+	}
+</style>

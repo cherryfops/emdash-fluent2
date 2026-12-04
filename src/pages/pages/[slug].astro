@@ -1,0 +1,63 @@
+---
+import { decodeSlug, getEmDashEntry, getSeoMeta } from "emdash";
+import { PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: page, error, cacheHint } = await getEmDashEntry("pages", slug);
+if (error) throw error;
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+if (!page) return Astro.rewrite("/404");
+
+const { title } = getSeoMeta(page);
+const template = page.data.template ?? "default";
+const isLanding = template === "landing";
+const isWide = template === "wide";
+---
+
+<Base
+	title={title}
+	description={page.data.excerpt}
+	content={{ collection: "pages", id: page.data.id, slug }}
+>
+	<header class:list={["page-header", isLanding ? "band band--tint" : "page-header--line"]}>
+		<div class="shell">
+			<p class="eyebrow">{isLanding ? "Overview" : "Page"}</p>
+			<h1 class="page-title" style="margin-top:var(--space-3)" {...page.edit.title}>
+				{page.data.title}
+			</h1>
+			{
+				page.data.excerpt && (
+					<p class="page-lead" {...page.edit.excerpt}>{page.data.excerpt}</p>
+				)
+			}
+		</div>
+	</header>
+
+	<div class:list={["shell", "page-body", isWide && "page-body--wide"]}>
+		<div class="prose" {...page.edit.content}>
+			<PortableText value={page.data.content} />
+		</div>
+	</div>
+</Base>
+
+<style>
+	.page-body {
+		padding-block: var(--space-10) var(--space-16);
+	}
+
+	.page-body--wide {
+		max-width: 60rem;
+		margin-inline: auto;
+	}
+
+	.page-body :global(.prose) {
+		max-width: var(--content-width);
+	}
+
+	.page-body--wide :global(.prose) {
+		max-width: 60rem;
+	}
+</style>

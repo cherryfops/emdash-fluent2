@@ -1,0 +1,299 @@
+---
+import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
+import Base from "../layouts/Base.astro";
+import PostCard from "../components/PostCard.astro";
+import Icon from "../components/Icon.astro";
+import { groupDocumentation } from "../utils/documentation";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";
+
+const [postResult, docResult, settingsResult] = await Promise.all([
+		getEmDashCollection("posts", {
+			orderBy: { published_at: "desc" },
+			limit: 6,
+		}),
+		getEmDashCollection("docs", {
+			orderBy: { order: "asc" },
+			limit: 8,
+		}),
+		getSiteSettingsWithCacheHint(),
+]);
+
+if (postResult.error) throw postResult.error;
+if (docResult.error) throw docResult.error;
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(postResult.cacheHint);
+	Astro.cache.set(docResult.cacheHint);
+	Astro.cache.set(settingsResult.cacheHint);
+}
+
+const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settingsResult.data);
+const { entries: posts } = postResult;
+const { entries: docs } = docResult;
+
+const featured = posts.find((post) => post.data.featured_image) ?? posts[0] ?? null;
+const rest = posts.filter((post) => post.id !== featured?.id).slice(0, 3);
+
+const docsBySection = groupDocumentation(docs);
+const docsHref = docs.some((doc) => doc.id === "getting-started") ? "/docs/getting-started" : "/docs";
+
+const principles = [
+	{
+		icon: "layers" as const,
+		title: "Token-first",
+		text: "One Fluent 2 primitive layer, one semantic layer, one override file. Rebrand without touching a template.",
+	},
+	{
+		icon: "moon" as const,
+		title: "Light and dark",
+		text: "Every colour is a light-dark() pair. Both schemes are designed, not inverted at build time.",
+	},
+	{
+		icon: "shield" as const,
+		title: "Keyboard and motion",
+		text: "Visible focus rings, skip links and support for reduced-motion preferences.",
+	},
+	{
+		icon: "code" as const,
+		title: "Server-rendered",
+		text: "Astro renders each route on request from EmDash. No content JSON shipped to the browser.",
+	},
+];
+
+const ramps = [
+	"var(--fl-brand-160)",
+	"var(--fl-brand-140)",
+	"var(--fl-brand-120)",
+	"var(--fl-brand-100)",
+	"var(--fl-brand-80)",
+	"var(--fl-brand-70)",
+	"var(--fl-brand-40)",
+	"var(--fl-brand-20)",
+];
+---
+
+<Base title={siteTitle} description={siteTagline}>
+	<section class="hero">
+		<div class="shell hero__grid">
+			<div>
+				<span class="badge badge--brand">
+					<span class="badge__dot"></span>
+					EmDash theme · Fluent 2
+				</span>
+				<h1 class="hero__title">Content, composed in Fluent.</h1>
+				<p class="hero__lead">
+					A complete EmDash theme built on Microsoft's Fluent 2 design language:
+					layered neutral surfaces, the brand ramp, Segoe typography and Fluent
+					elevation — with an article layout, documentation, search and a
+					content model you can build on.
+				</p>
+				<div class="hero__actions">
+				<a href={docsHref} class="btn btn--lg">
+						Read the docs
+						<Icon name="arrow-right" size={16} />
+					</a>
+					<a href="/posts" class="btn btn--secondary btn--lg">Browse the blog</a>
+				</div>
+				<div class="hero__meta">
+					<span><Icon name="check" size={14} /> 4px Fluent geometry</span>
+				<span><Icon name="check" size={14} /> Visible focus</span>
+					<span><Icon name="check" size={14} /> Zero UI framework</span>
+				</div>
+			</div>
+
+			<!-- The specimen is real markup from this theme, not a screenshot. -->
+			<div class="specimen" aria-hidden="true">
+				<div class="specimen__bar">
+					<span class="specimen__label">Fluent 2 · specimen</span>
+					<span class="badge badge--outline">4 px grid</span>
+				</div>
+
+				<div class="specimen__type">
+					<span class="specimen__aa">Aa</span>
+					<span class="specimen__type-meta">
+						Segoe UI / Selawik<br />
+						Semibold · 40 / 52
+					</span>
+				</div>
+
+				<div class="specimen__ramp">
+					{ramps.map((colour) => (
+						<span class="specimen__swatch" style={`background:${colour}`}></span>
+					))}
+				</div>
+
+				<div class="specimen__controls">
+					<span class="specimen__search">
+						<Icon name="search" size={14} />
+						Search
+					</span>
+					<span class="btn btn--sm">Primary</span>
+					<span class="btn btn--secondary btn--sm">Secondary</span>
+				</div>
+
+				<div class="specimen__elevation" aria-label="Elevation scale">
+					{["02", "04", "08", "16"].map((step) => (
+						<span class="specimen__tile">{step}</span>
+					))}
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="band band--surface section section--tight">
+		<div class="shell feature-strip">
+			{principles.map((item) => (
+				<div class="feature-strip__item">
+					<span class="feature-strip__icon"><Icon name={item.icon} size={18} /></span>
+					<h2 class="feature-strip__title">{item.title}</h2>
+					<p class="feature-strip__text">{item.text}</p>
+				</div>
+			))}
+		</div>
+	</section>
+
+	{
+		featured && (
+			<section class="band section">
+				<div class="shell">
+					<div class="section-head">
+						<div>
+							<p class="eyebrow">From the blog</p>
+							<h2 class="section-head__title" style="margin-top:var(--space-2)">
+								Notes on the system
+							</h2>
+						</div>
+						<a href="/posts" class="section-head__link">
+							All posts
+							<Icon name="arrow-right" size={16} />
+						</a>
+					</div>
+
+					<PostCard post={featured} variant="feature" headingLevel={3} priority />
+
+					{rest.length > 0 && (
+						<div class="card-grid card-grid--three" style="margin-top:var(--space-4)">
+							{rest.map((post) => (
+								<PostCard post={post} variant="card" headingLevel={3} />
+							))}
+						</div>
+					)}
+				</div>
+			</section>
+		)
+	}
+
+	{
+		docsBySection.length > 0 && (
+			<section class="band band--alt section">
+				<div class="shell">
+					<div class="section-head">
+						<div>
+							<p class="eyebrow">Documentation</p>
+							<h2 class="section-head__title" style="margin-top:var(--space-2)">
+								The system, explained
+							</h2>
+							<p class="section-head__lede">
+								Guides to the tokens, components and layouts behind the theme.
+							</p>
+						</div>
+						<a href="/docs" class="section-head__link">
+							Browse docs
+							<Icon name="arrow-right" size={16} />
+						</a>
+					</div>
+
+					<div class="docs-preview">
+						{docsBySection.map((group) => (
+							<div class="docs-preview__group">
+								<h3 class="docs-preview__title">{group.section}</h3>
+								<ul class="docs-preview__list">
+									{group.entries.slice(0, 3).map((doc) => (
+										<li>
+											<a href={`/docs/${doc.id}`} class="docs-preview__link">
+												<span>{doc.data.title}</span>
+												<Icon name="chevron-right" size={14} />
+											</a>
+										</li>
+									))}
+								</ul>
+							</div>
+						))}
+					</div>
+				</div>
+			</section>
+		)
+	}
+
+	<section class="band band--tint section">
+		<div class="shell cta">
+			<div>
+				<p class="eyebrow">Start building</p>
+				<h2 class="cta__title">A theme is a set of decisions you can read.</h2>
+				<p class="cta__text">
+					Every token, component and layout choice is documented. Fork the theme,
+					swap the brand ramp, keep the structure.
+				</p>
+			</div>
+			<a href={docsHref} class="btn btn--lg">
+				Get started
+				<Icon name="arrow-right" size={16} />
+			</a>
+		</div>
+	</section>
+</Base>
+
+<style>
+	.docs-preview {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-6);
+	}
+
+	.docs-preview__group {
+		padding: var(--space-5);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-card);
+		background: var(--color-surface);
+	}
+
+	.docs-preview__title {
+		padding-block-end: var(--space-3);
+		margin-block-end: var(--space-2);
+		border-block-end: 1px solid var(--color-border-subtle);
+		font-size: var(--text-caption);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		color: var(--color-muted);
+	}
+
+	.docs-preview__list {
+		display: grid;
+		gap: 2px;
+		list-style: none;
+	}
+
+	.docs-preview__link {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-2);
+		margin-inline: calc(var(--space-2) * -1);
+		border-radius: var(--radius-control);
+		color: var(--color-text);
+		font-size: var(--text-body);
+		text-decoration: none;
+	}
+
+	.docs-preview__link:hover {
+		background: var(--color-surface-hover);
+		color: var(--color-brand-text);
+	}
+
+	.docs-preview__link svg {
+		flex: none;
+		color: var(--color-muted);
+	}
+</style>

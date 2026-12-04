@@ -1,0 +1,60 @@
+---
+interface Props {
+	title?: string;
+}
+
+const { title = "On this page" } = Astro.props;
+---
+
+<nav class="toc" aria-labelledby="toc-title" data-toc hidden>
+	<h2 class="toc__title" id="toc-title">{title}</h2>
+	<ol class="toc__list" data-toc-list></ol>
+</nav>
+
+<script>
+	// Portable Text headings carry no ids, so the TOC is built from the rendered
+	// document: assign ids, render links, then track the section in view.
+	const prose = document.querySelector<HTMLElement>(".prose");
+	const toc = document.querySelector<HTMLElement>("[data-toc]");
+	const list = document.querySelector<HTMLElement>("[data-toc-list]");
+
+	if (prose && toc && list) {
+		const headings = Array.from(
+			prose.querySelectorAll<HTMLHeadingElement>("h2, h3"),
+		);
+
+		if (headings.length >= 2) {
+			toc.hidden = false;
+			const links = new Map<Element, HTMLAnchorElement>();
+
+			headings.forEach((heading, index) => {
+				if (!heading.id) heading.id = `section-${index + 1}`;
+				const item = document.createElement("li");
+				const link = document.createElement("a");
+				link.href = `#${heading.id}`;
+				link.className =
+					heading.tagName === "H3" ? "toc__link toc__link--h3" : "toc__link";
+				link.textContent = heading.textContent;
+				item.append(link);
+				list.append(item);
+				links.set(heading, link);
+			});
+
+			const observer = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						for (const link of links.values()) {
+							link.removeAttribute("aria-current");
+						}
+						links.get(entry.target)?.setAttribute("aria-current", "true");
+					}
+				},
+				{ rootMargin: "-96px 0px -68% 0px" },
+			);
+
+			links.get(headings[0])?.setAttribute("aria-current", "true");
+			headings.forEach((heading) => observer.observe(heading));
+		}
+	}
+</script>

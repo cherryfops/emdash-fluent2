@@ -1,0 +1,114 @@
+---
+import { decodeSlug, getEmDashCollection, getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../../layouts/Base.astro";
+import PostCard from "../../components/PostCard.astro";
+import Breadcrumb from "../../components/Breadcrumb.astro";
+import Icon from "../../components/Icon.astro";
+import Pagination from "../../components/Pagination.astro";
+import { isInvalidCursorError } from "../../utils/pagination";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const termsResult = await getTaxonomyTermsWithCacheHint("tag", {
+	includeCounts: true,
+});
+const term = termsResult.data.find((item) => item.slug === slug) ?? null;
+if (!term) return Astro.rewrite("/404");
+
+const basePath = `/tag/${term.slug}`;
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const { entries: posts, error, cacheHint, nextCursor } = await getEmDashCollection("posts", {
+	where: { tag: term.slug },
+	orderBy: { published_at: "desc" },
+	limit: 24,
+	cursor,
+});
+if (isInvalidCursorError(error)) return Astro.redirect(basePath);
+if (error) throw error;
+if (Astro.cache?.enabled) {
+	Astro.cache.set(termsResult.cacheHint);
+	Astro.cache.set(cacheHint);
+}
+
+const siblings = termsResult.data
+	.filter((item) => item.slug !== term.slug)
+	.sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+	.slice(0, 12);
+---
+
+<Base
+	title={`${term.label} — Writing`}
+	description={`Posts tagged ${term.label}.`}
+>
+	<header class="band page-header page-header--line">
+		<div class="shell">
+			<Breadcrumb items={[{ label: "Writing", href: "/posts" }, { label: term.label }]} />
+			<p class="eyebrow">Tag</p>
+			<h1 class="page-title" style="margin-top:var(--space-3)">{term.label}</h1>
+			<p class="page-lead">
+				Posts tagged {term.label}.
+			</p>
+		</div>
+	</header>
+
+	<section class="section">
+		<div class="shell">
+			{
+				siblings.length > 0 && (
+					<nav class="tag-cloud" aria-label="Other tags">
+						{siblings.map((item) => (
+							<a href={`/tag/${item.slug}`} class="chip">
+								{item.label}
+								{typeof item.count === "number" && (
+									<span class="tag-cloud__count">{item.count}</span>
+								)}
+							</a>
+						))}
+					</nav>
+				)
+			}
+
+			{
+				posts.length > 0 ? (
+					<div class="card-grid">
+						{posts.map((post) => (
+							<PostCard post={post} variant="card" headingLevel={2} />
+						))}
+					</div>
+				) : (
+					<div class="empty">
+					<h2 class="empty__title">{cursor ? "No more posts" : "Nothing tagged yet"}</h2>
+						<p class="empty__text">
+							Posts with this tag will appear here.
+						</p>
+						<div class="empty__actions">
+							<a href="/posts" class="btn btn--secondary">
+								<Icon name="chevron-left" size={16} />
+								All writing
+							</a>
+						</div>
+					</div>
+				)
+			}
+			<Pagination basePath={basePath} cursor={cursor} nextCursor={nextCursor} />
+		</div>
+	</section>
+</Base>
+
+<style>
+	.tag-cloud {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		margin-block-end: var(--space-6);
+		padding-block-end: var(--space-4);
+		border-block-end: 1px solid var(--color-border);
+	}
+
+	.tag-cloud__count {
+		margin-inline-start: var(--space-1);
+		color: var(--color-muted);
+		font-variant-numeric: tabular-nums;
+	}
+</style>

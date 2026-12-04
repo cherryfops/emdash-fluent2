@@ -1,0 +1,40 @@
+---
+import type { PortableTextBlock } from "emdash";
+import Icon from "./Icon.astro";
+import { getReadingTime } from "../utils/reading-time";
+
+interface DocEntry {
+	id: string;
+	data: {
+		title?: string | null;
+		excerpt?: string | null;
+		section?: string | null;
+		content?: PortableTextBlock[] | null;
+	};
+}
+
+interface Props {
+	doc: DocEntry;
+	section?: string | null;
+}
+
+const { doc, section = null } = Astro.props;
+const title = doc.data.title || "Untitled";
+const readingTime = getReadingTime(doc.data.content ?? undefined);
+---
+
+<article class="card">
+	<div class="card__body">
+		{(section || doc.data.section) && (
+			<span class="card__eyebrow">{section ?? doc.data.section}</span>
+		)}
+		<h3 class="card__title">
+			<a href={`/docs/${doc.id}`}>{title}</a>
+		</h3>
+		{doc.data.excerpt && <p class="card__text">{doc.data.excerpt}</p>}
+		<div class="card__footer">
+			<span>{readingTime} min read</span>
+			<Icon name="arrow-right" size={16} />
+		</div>
+	</div>
+</article>

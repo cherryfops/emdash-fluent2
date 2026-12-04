@@ -1,0 +1,112 @@
+---
+import { WidgetArea } from "emdash/ui";
+import Icon from "./Icon.astro";
+
+interface MenuItem {
+	label: string;
+	url: string;
+	target?: string;
+}
+
+interface Props {
+	siteTitle: string;
+	siteTagline?: string | null;
+	siteLogo?: { url: string; alt?: string | null } | null;
+	menuItems: MenuItem[];
+}
+
+const { siteTitle, siteTagline, siteLogo, menuItems } = Astro.props;
+const year = new Date().getFullYear();
+const monogram = [...siteTitle.trim()][0]?.toUpperCase() ?? "";
+---
+
+<footer class="app-footer">
+	<div class="shell app-footer__grid">
+		<div class="app-footer__brand">
+			<a href="/" class="app-brand">
+				{
+					siteLogo ? (
+						<img
+							src={siteLogo.url}
+							alt={siteLogo.alt || siteTitle}
+							class="app-brand__logo"
+							height="28"
+						/>
+					) : (
+						<>
+							{monogram && (
+								<span class="app-brand__mark" aria-hidden="true">
+									{monogram}
+								</span>
+							)}
+							<span class="app-brand__name">{siteTitle}</span>
+						</>
+					)
+				}
+			</a>
+			{siteTagline && <p class="app-footer__tagline">{siteTagline}</p>}
+		</div>
+
+		{
+			menuItems.length > 0 && (
+				<nav class="app-footer__col" aria-labelledby="footer-explore">
+					<h2 class="app-footer__title" id="footer-explore">
+						Explore
+					</h2>
+					<ul class="app-footer__links">
+						{menuItems.map((item) => (
+							<li>
+								<a
+									href={item.url}
+									target={item.target}
+									rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+								>
+									{item.label}
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			)
+		}
+
+		<div class="app-footer__col">
+			<h2 class="app-footer__title">Resources</h2>
+			<ul class="app-footer__links">
+				<li><a href="/docs">Documentation</a></li>
+				<li><a href="/search">Search</a></li>
+				<li>
+					<a href="/rss.xml">
+						<Icon name="rss" size={15} />
+						RSS feed
+					</a>
+				</li>
+				<li>
+					<a href="https://emdashcms.com" rel="noopener noreferrer">
+						<Icon name="external" size={15} />
+						EmDash
+					</a>
+				</li>
+			</ul>
+		</div>
+
+		<WidgetArea name="footer" />
+	</div>
+
+	<div class="app-footer__base">
+		<div class="shell app-footer__base-inner">
+			<p>© {year} {siteTitle}. Built with <a href="https://emdashcms.com" rel="noopener noreferrer">EmDash</a>.</p>
+			<div class="theme-switch" role="group" aria-label="Colour theme">
+				<button type="button" class="theme-switch__btn" data-theme="light" aria-label="Light" aria-pressed="false">
+					<Icon name="sun" size={14} />
+				</button>
+				<button type="button" class="theme-switch__btn" data-theme="dark" aria-label="Dark" aria-pressed="false">
+					<Icon name="moon" size={14} />
+				</button>
+				<button type="button" class="theme-switch__btn" data-theme="system" aria-label="System" aria-pressed="true">
+					<Icon name="monitor" size={14} />
+				</button>
+			</div>
+		</div>
+	</div>
+</footer>

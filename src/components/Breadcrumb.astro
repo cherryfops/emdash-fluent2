@@ -1,0 +1,29 @@
+---
+import Icon from "./Icon.astro";
+
+interface Item {
+	label: string;
+	href?: string;
+}
+
+interface Props {
+	items: Item[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+	<ol class="breadcrumb__list">
+		{items.map((item, index) => (
+			<li class="breadcrumb__item">
+				{index > 0 && <Icon name="chevron-right" size={12} class="breadcrumb__sep" />}
+				{item.href ? (
+					<a href={item.href} class="breadcrumb__link">{item.label}</a>
+				) : (
+					<span class="breadcrumb__current" aria-current="page">{item.label}</span>
+				)}
+			</li>
+		))}
+	</ol>
+</nav>

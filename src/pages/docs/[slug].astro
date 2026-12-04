@@ -1,0 +1,133 @@
+---
+import { decodeSlug, getEmDashEntry, getSeoMeta } from "emdash";
+import { PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import Breadcrumb from "../../components/Breadcrumb.astro";
+import Icon from "../../components/Icon.astro";
+import Toc from "../../components/Toc.astro";
+import { getDocumentation, groupDocumentation } from "../../utils/documentation";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry: doc, error, cacheHint } = await getEmDashEntry("docs", slug);
+if (error) throw error;
+if (!doc) return Astro.rewrite("/404");
+const { entries: allDocs, cacheHints } = await getDocumentation();
+if (Astro.cache?.enabled) {
+	Astro.cache.set(cacheHint);
+	for (const hint of cacheHints) Astro.cache.set(hint);
+}
+const groups = groupDocumentation(allDocs);
+
+const index = allDocs.findIndex((entry) => entry.id === doc.id);
+const previous = index > 0 ? allDocs[index - 1] : null;
+const next = index >= 0 && index < allDocs.length - 1 ? allDocs[index + 1] : null;
+
+const section = doc.data.section;
+---
+
+<Base
+	title={getSeoMeta(doc).title}
+	description={doc.data.excerpt ?? null}
+	content={{ collection: "docs", id: doc.data.id, slug }}
+>
+	<div class="shell">
+		<div class="docs-shell">
+			<aside class="docs-nav" aria-label="Documentation">
+				{groups.map((group) => (
+					<div class="docs-nav__group">
+						<p class="docs-nav__title">{group.section}</p>
+						<ul class="docs-nav__list">
+							{group.entries.map((entry) => (
+								<li>
+									<a
+										href={`/docs/${entry.id}`}
+										class="docs-nav__link"
+										aria-current={entry.id === doc.id ? "page" : undefined}
+									>
+										{entry.data.title}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+			</aside>
+
+			<div class="docs-content">
+				<Breadcrumb
+					items={[
+						{ label: "Documentation", href: "/docs" },
+						...(section ? [{ label: section }] : []),
+						{ label: doc.data.title },
+					]}
+				/>
+
+				<details class="docs-mobile-nav">
+					<summary>Browse documentation</summary>
+					{groups.map((group) => (
+						<div class="docs-nav__group">
+							<p class="docs-nav__title">{group.section}</p>
+							<ul class="docs-nav__list">
+								{group.entries.map((entry) => (
+									<li>
+										<a
+											href={`/docs/${entry.id}`}
+											class="docs-nav__link"
+											aria-current={entry.id === doc.id ? "page" : undefined}
+										>
+											{entry.data.title}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					))}
+				</details>
+
+				<header class="docs-header">
+					<h1 class="docs-header__title" {...doc.edit.title}>
+						{doc.data.title}
+					</h1>
+					{doc.data.excerpt && (
+						<p class="docs-header__lede" {...doc.edit.excerpt}>
+							{doc.data.excerpt}
+						</p>
+					)}
+				</header>
+
+				<div class="prose" {...doc.edit.content}>
+					<PortableText value={doc.data.content} />
+				</div>
+
+				<nav class="docs-footer" aria-label="Documentation pagination">
+					{previous ? (
+						<a href={`/docs/${previous.id}`} class="docs-footer__link">
+							<span class="docs-footer__label">
+								<Icon name="chevron-left" size={12} /> Previous
+							</span>
+							<span class="docs-footer__title">{previous.data.title}</span>
+						</a>
+					) : (
+						<span />
+					)}
+					{next ? (
+						<a href={`/docs/${next.id}`} class="docs-footer__link docs-footer__link--next">
+							<span class="docs-footer__label">
+								Next <Icon name="chevron-right" size={12} />
+							</span>
+							<span class="docs-footer__title">{next.data.title}</span>
+						</a>
+					) : (
+						<span />
+					)}
+				</nav>
+			</div>
+
+			<aside class="docs-rail" aria-label="On this page">
+				<Toc />
+			</aside>
+		</div>
+	</div>
+</Base>

@@ -1,0 +1,227 @@
+---
+import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
+import {
+	EmDashHead,
+	EmDashBodyStart,
+	EmDashBodyEnd,
+} from "emdash/ui";
+import { createPublicPageContext } from "emdash/page";
+import { getSiteLocale } from "../utils/locale";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import "../styles/fluent.css";
+import "../styles/tokens.css";
+import "../styles/site.css";
+import "../styles/prose.css";
+import "../styles/theme.css";
+
+interface Props {
+	title: string;
+	pageTitle?: string | null;
+	description?: string | null;
+	image?: string | null;
+	canonical?: string | null;
+	robots?: string | null;
+	type?: "website" | "article";
+	publishedTime?: string | null;
+	modifiedTime?: string | null;
+	author?: string | null;
+	/** Pass a content reference for plugin page contributions on content pages. */
+	content?: { collection: string; id: string; slug?: string | null };
+}
+
+const {
+	title,
+	pageTitle,
+	description,
+	image,
+	canonical,
+	robots,
+	type = "website",
+	publishedTime,
+	modifiedTime,
+	author,
+	content,
+} = Astro.props;
+
+const [settingsResult, menuResult] = await Promise.all([
+	getSiteSettingsWithCacheHint(),
+	getMenuWithCacheHint("primary"),
+]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(settingsResult.cacheHint);
+	Astro.cache.set(menuResult.cacheHint);
+}
+
+const { siteTitle, siteTagline, siteLogo } = resolveBlogSiteIdentity(
+	settingsResult.data,
+);
+const titleSeparator = settingsResult.data?.seo?.titleSeparator || " — ";
+const titleIncludesSiteName =
+	title === siteTitle ||
+	title.endsWith(`${titleSeparator}${siteTitle}`) ||
+	title.endsWith(` | ${siteTitle}`) ||
+	title.endsWith(` — ${siteTitle}`);
+const fullTitle = titleIncludesSiteName ? title : `${title}${titleSeparator}${siteTitle}`;
+
+const menuItems = menuResult.data?.items ?? [];
+const headerLogo = siteLogo?.url
+	? { url: siteLogo.url, alt: siteLogo.alt ?? null }
+	: null;
+const isLoggedIn = !!Astro.locals.user;
+const lang = getSiteLocale() ?? "en";
+const siteUrl = settingsResult.data?.url || Astro.site?.origin || Astro.url.origin;
+const pageUrl = new URL(Astro.url.pathname, siteUrl);
+
+const pageCtx = createPublicPageContext({
+	Astro,
+	kind: content ? "content" : "custom",
+	pageType: type,
+	title: fullTitle,
+	pageTitle: pageTitle ?? title,
+	description,
+	canonical: canonical ?? (robots ? null : pageUrl.href),
+	image: image ? URL.parse(image, siteUrl)?.href : null,
+	content,
+	seo: { robots },
+	articleMeta: { publishedTime, modifiedTime, author },
+	siteName: siteTitle,
+	siteUrl,
+});
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{fullTitle}</title>
+		<EmDashHead page={pageCtx} />
+		{!settingsResult.data?.favicon?.url && (
+			<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		)}
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)" />
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title={`${siteTitle} RSS Feed`}
+			href="/rss.xml"
+		/>
+		<script is:inline>
+			// Apply an explicit theme choice before first paint. With no cookie,
+			// color-scheme: light dark follows the OS.
+			(function () {
+				var row = document.cookie.split("; ").find(function (item) {
+					return item.startsWith("theme=");
+				});
+				var theme = row ? row.slice(6) : null;
+				if (theme === "dark" || theme === "light") {
+					document.documentElement.classList.add(theme);
+				}
+			})();
+		</script>
+	</head>
+	<body>
+		<EmDashBodyStart page={pageCtx} />
+		<a href="#main" class="skip-link">Skip to content</a>
+		<SiteHeader
+			siteTitle={siteTitle}
+			siteLogo={headerLogo}
+			menuItems={menuItems}
+			isLoggedIn={isLoggedIn}
+		/>
+
+		<main id="main" tabindex="-1">
+			<slot />
+		</main>
+
+		<SiteFooter
+			siteTitle={siteTitle}
+			siteTagline={siteTagline}
+			siteLogo={headerLogo}
+			menuItems={menuItems}
+		/>
+
+		<script is:inline>
+			// The header grows when the nav wraps; measure it for sticky offsets.
+			(function () {
+				var header = document.querySelector(".app-header");
+				if (!header) return;
+				function setHeight() {
+					document.documentElement.style.setProperty(
+						"--header-height",
+						header.offsetHeight + "px",
+					);
+				}
+				setHeight();
+				new ResizeObserver(setHeight).observe(header);
+			})();
+		</script>
+
+		<script>
+			// Theme switcher: cookie is the source of truth, class pins the scheme.
+			const buttons = document.querySelectorAll<HTMLButtonElement>(
+				".theme-switch__btn",
+			);
+			const root = document.documentElement;
+
+			function readTheme(): string {
+				const row = document.cookie
+					.split("; ")
+					.find((item) => item.startsWith("theme="));
+				return row?.slice(6) || "system";
+			}
+
+			function setCookie(value: string) {
+				const secure = location.protocol === "https:" ? "; Secure" : "";
+				document.cookie =
+					value === ""
+						? `theme=; path=/; max-age=0; SameSite=Lax${secure}`
+						: `theme=${value}; path=/; max-age=31536000; SameSite=Lax${secure}`;
+			}
+
+			function applyTheme(theme: string) {
+				root.classList.remove("light", "dark");
+				if (theme === "light" || theme === "dark") {
+					root.classList.add(theme);
+				}
+				buttons.forEach((button) => {
+					button.setAttribute(
+						"aria-pressed",
+						String(button.dataset.theme === theme),
+					);
+				});
+			}
+
+			applyTheme(readTheme());
+
+			buttons.forEach((button) => {
+				button.addEventListener("click", () => {
+					const theme = button.dataset.theme || "system";
+					setCookie(theme === "system" ? "" : theme);
+					applyTheme(theme);
+				});
+			});
+
+			// ⌘K / Ctrl+K focuses the header search where it is visible.
+			const searchInput = document.querySelector<HTMLInputElement>(
+				".app-search__input",
+			);
+			searchInput?.setAttribute("aria-label", "Search the site");
+			const kbd = document.querySelector(".app-search__kbd span");
+			if (kbd && !/Mac|iPhone|iPad|iPod/.test(navigator.platform)) {
+				kbd.textContent = "Ctrl K";
+			}
+			document.addEventListener("keydown", (event) => {
+				if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k")
+					return;
+				if (!searchInput || searchInput.getClientRects().length === 0) return;
+				event.preventDefault();
+				searchInput.focus();
+			});
+		</script>
+		<EmDashBodyEnd page={pageCtx} />
+	</body>
+</html>

@@ -1,0 +1,184 @@
+---
+import type { ContentBylineCredit } from "emdash";
+
+interface Props {
+	bylines?: ContentBylineCredit[];
+	/** inline: avatars + names on one line. list: one row per author with role. */
+	layout?: "inline" | "list";
+	/** How many credits the inline layout names before collapsing into "+N". */
+	max?: number;
+	size?: "xs" | "sm" | "md" | "lg";
+	/** Show the role label under each name (list layout always shows it). */
+	showRole?: boolean;
+	class?: string;
+}
+
+const {
+	bylines = [],
+	layout = "inline",
+	max = 1,
+	size = layout === "list" ? "lg" : "xs",
+	showRole = false,
+	class: className,
+} = Astro.props;
+
+const WHITESPACE = /\s+/;
+const palettes = ["blue", "teal", "purple", "gold", "rose", "green"] as const;
+
+function paletteFor(name: string): string {
+	let hash = 0;
+	for (const character of name) {
+		hash = (hash * 31 + character.codePointAt(0)!) % 997;
+	}
+	return palettes[hash % palettes.length];
+}
+
+const people = bylines.map(({ byline, roleLabel }) => ({
+	name: byline.displayName,
+	role: roleLabel ?? (byline.isGuest ? "Guest" : null),
+	src: byline.avatarStorageKey
+		? (Astro.locals.emdash?.getPublicMediaUrl?.(byline.avatarStorageKey) ??
+			`/_emdash/api/media/file/${byline.avatarStorageKey.split("/").map(encodeURIComponent).join("/")}`)
+		: null,
+	palette: paletteFor(byline.displayName),
+	initials: byline.displayName
+		.split(WHITESPACE)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((word) => [...word][0]?.toUpperCase() ?? "")
+		.join(""),
+}));
+
+const visible = people.slice(0, max);
+const hidden = people.slice(max);
+---
+
+{
+	people.length > 0 && layout === "list" && (
+		<ul class:list={["byline-list", className]}>
+			{people.map((person) => (
+				<li class="byline-list__item">
+					{person.src ? (
+						<img
+							src={person.src}
+							alt=""
+							class="persona__avatar"
+							loading="lazy"
+							decoding="async"
+						/>
+					) : (
+						<span
+							class:list={["persona__avatar", `persona__avatar--${person.palette}`]}
+							aria-hidden="true"
+						>
+							{person.initials}
+						</span>
+					)}
+					<span class="persona__text">
+						<span class="persona__name">{person.name}</span>
+						{person.role && <span class="persona__meta">{person.role}</span>}
+					</span>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+{
+	people.length > 0 && layout === "inline" && (
+		<span class:list={["byline", `byline--${size}`, className]}>
+			{visible.map((person) => (
+				<span class="persona persona--sm">
+					{person.src ? (
+						<img
+							src={person.src}
+							alt=""
+							class="persona__avatar"
+							loading="lazy"
+							decoding="async"
+						/>
+					) : (
+						<span
+							class:list={["persona__avatar", `persona__avatar--${person.palette}`]}
+							aria-hidden="true"
+						>
+							{person.initials}
+						</span>
+					)}
+					<span class="persona__text">
+						<span class="persona__name">{person.name}</span>
+						{showRole && person.role && (
+							<span class="persona__meta">{person.role}</span>
+						)}
+					</span>
+				</span>
+			))}
+			{hidden.length > 0 && (
+				<>
+					<span class="byline__more" aria-hidden="true" title={hidden.map((p) => p.name).join(", ")}>
+						+{hidden.length}
+					</span>
+					<span class="sr-only">and {hidden.map((p) => p.name).join(", ")}</span>
+				</>
+			)}
+		</span>
+	)
+}
+
+<style>
+	.byline {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		min-width: 0;
+	}
+
+	.byline--xs :global(.persona__avatar) {
+		width: var(--avatar-size-xs);
+		height: var(--avatar-size-xs);
+		font-size: 0.5625rem;
+	}
+
+	.byline--sm :global(.persona__avatar) {
+		width: var(--avatar-size-sm);
+		height: var(--avatar-size-sm);
+	}
+
+	.byline--md :global(.persona__avatar) {
+		width: var(--avatar-size-md);
+		height: var(--avatar-size-md);
+	}
+
+	.byline--md :global(.persona__name) {
+		font-size: var(--text-body);
+	}
+
+	.byline--lg :global(.persona__avatar) {
+		width: var(--avatar-size-lg);
+		height: var(--avatar-size-lg);
+	}
+
+	.byline__more {
+		font-size: var(--text-caption);
+		color: var(--color-muted);
+	}
+
+	.byline-list {
+		display: grid;
+		gap: var(--space-3);
+		list-style: none;
+	}
+
+	.byline-list :global(.persona__avatar) {
+		width: var(--avatar-size-lg);
+		height: var(--avatar-size-lg);
+	}
+
+	.byline-list__item {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-width: 0;
+	}
+</style>

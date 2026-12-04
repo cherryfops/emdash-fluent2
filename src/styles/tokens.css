@@ -1,0 +1,184 @@
+/*
+  tokens.css — semantic layer.
+
+  Maps the Fluent 2 primitives in fluent.css onto the names the templates use.
+  Defaults live in @layer base; theme.css is unlayered, so a brand override
+  there wins without specificity tricks.
+
+  Rule of thumb: if a value could change when someone rebrands the site, it
+  belongs here or in theme.css. If it is a Fluent primitive, it belongs in
+  fluent.css.
+*/
+
+@layer base {
+	:root {
+		color-scheme: light dark;
+
+		/* Surfaces */
+		--color-bg: var(--fl-color-neutral-bg-3);
+		--color-surface: var(--fl-color-neutral-bg-1);
+		--color-surface-alt: var(--fl-color-neutral-bg-2);
+		--color-surface-inset: var(--fl-color-neutral-bg-4);
+		--color-surface-hover: var(--fl-color-neutral-bg-1-hover);
+		--color-fill: var(--fl-color-neutral-bg-1-hover);
+		--color-fill-strong: var(--fl-color-neutral-bg-5);
+		--color-overlay: var(--fl-color-neutral-bg-1);
+
+		/* Text */
+		--color-text: var(--fl-color-neutral-fg-1);
+		--color-text-secondary: var(--fl-color-neutral-fg-2);
+		--color-muted: var(--fl-color-neutral-fg-3);
+		--color-faint: var(--fl-color-neutral-fg-4);
+		--color-text-disabled: var(--fl-color-neutral-fg-disabled);
+
+		/* Lines */
+		--color-border: var(--fl-color-neutral-stroke-2);
+		--color-border-subtle: var(--fl-color-neutral-stroke-4);
+		--color-border-strong: var(--fl-color-neutral-stroke-1);
+		--color-border-accessible: var(--fl-color-neutral-stroke-accessible);
+
+		/* Brand */
+		--color-brand: var(--fl-color-brand-bg);
+		--color-brand-hover: var(--fl-color-brand-bg-hover);
+		--color-brand-pressed: var(--fl-color-brand-bg-pressed);
+		--color-on-brand: var(--fl-color-neutral-fg-on-brand);
+		--color-brand-tint: var(--fl-color-brand-bg-subtle);
+		--color-brand-tint-hover: var(--fl-color-brand-bg-subtle-hover);
+		--color-brand-text: var(--fl-color-brand-fg-1);
+		--color-link: var(--fl-color-brand-fg-link);
+		--color-link-hover: var(--fl-color-brand-fg-link-hover);
+		--color-brand-border: var(--fl-color-brand-stroke-2);
+		--color-brand-ring: color-mix(in srgb, var(--color-brand) 22%, transparent);
+
+		/* Focus */
+		--color-focus: var(--fl-color-stroke-focus-2);
+		--color-focus-contrast: var(--fl-color-stroke-focus-1);
+
+		/* Status */
+		--color-danger-bg: var(--fl-color-status-danger-bg);
+		--color-danger-text: var(--fl-color-status-danger-fg);
+		--color-danger-border: var(--fl-color-status-danger-stroke);
+		--color-success-bg: var(--fl-color-status-success-bg);
+		--color-success-text: var(--fl-color-status-success-fg);
+		--color-success-border: var(--fl-color-status-success-stroke);
+		--color-warning-bg: var(--fl-color-status-warning-bg);
+		--color-warning-text: var(--fl-color-status-warning-fg);
+		--color-warning-border: var(--fl-color-status-warning-stroke);
+		--color-info-bg: var(--fl-color-status-info-bg);
+		--color-info-text: var(--fl-color-status-info-fg);
+		--color-info-border: var(--fl-color-status-info-stroke);
+
+		/* EmDash LiveSearch theming */
+		--emdash-search-bg: var(--color-surface);
+		--emdash-search-text: var(--color-text);
+		--emdash-search-muted: var(--color-muted);
+		--emdash-search-border: var(--color-border);
+		--emdash-search-hover: var(--color-surface-hover);
+		--emdash-search-highlight: var(--color-text);
+
+		/* Type */
+		--font-body: var(--fl-font-family-base);
+		--font-heading: var(--font-body);
+		--font-mono: var(--fl-font-family-monospace);
+		--font-weight-body: var(--fl-font-weight-regular);
+		--font-weight-medium: var(--fl-font-weight-medium);
+		--font-weight-heading: var(--fl-font-weight-semibold);
+		--font-weight-display: var(--fl-font-weight-semibold);
+
+		--text-caption2: 0.6875rem; /* 11px; Fluent's 10px is too small for labels here */
+		--text-caption: 0.75rem; /* 12 */
+		--text-body: 0.875rem; /* 14 — Fluent body1 */
+		--text-body-lg: 1rem; /* 16 — Fluent body2 */
+		--text-subtitle: 1.125rem; /* 18 */
+		--text-subtitle-lg: 1.25rem; /* 20 — Fluent subtitle1 */
+		--text-title3: 1.5rem; /* 24 */
+		--text-title2: 1.75rem; /* 28 */
+		--text-title1: 2rem; /* 32 */
+		--text-large-title: 2.5rem; /* 40 */
+		--text-display: clamp(2.5rem, 1.9rem + 2.4vw, 3.5rem); /* 40 → 56 */
+		--text-hero: clamp(2.35rem, 1.6rem + 3.6vw, 4.25rem); /* 38 → 68 */
+
+		--leading-caption: 1.333;
+		--leading-body: 1.45;
+		--leading-prose: 1.65;
+		--leading-heading: 1.18;
+		--leading-display: 1.04;
+
+		--tracking-display: -0.02em;
+		--tracking-heading: -0.012em;
+		--tracking-label: 0.06em;
+
+		/* Spacing */
+		--space-1: var(--fl-space-xs);
+		--space-2: var(--fl-space-s);
+		--space-3: var(--fl-space-m);
+		--space-4: var(--fl-space-l);
+		--space-5: var(--fl-space-xl);
+		--space-6: var(--fl-space-xxl);
+		--space-8: var(--fl-space-xxxl);
+		--space-10: var(--fl-space-4xl);
+		--space-12: var(--fl-space-5xl);
+		--space-16: var(--fl-space-6xl);
+		--space-20: 5rem;
+		--space-24: 6rem;
+
+		/* Radius */
+		--radius-sm: var(--fl-radius-medium);
+		--radius: var(--fl-radius-medium);
+		--radius-lg: var(--fl-radius-xlarge);
+		--radius-xl: var(--fl-radius-2xlarge);
+		--radius-full: var(--fl-radius-circular);
+		--radius-control: var(--fl-radius-medium);
+		--radius-card: var(--fl-radius-xlarge);
+		--radius-panel: var(--fl-radius-2xlarge);
+		--card-pad: var(--fl-space-xs); /* media inset inside a card */
+
+		/* Elevation */
+		--shadow-sm: var(--fl-shadow-2);
+		--shadow-card: var(--fl-shadow-2);
+		--shadow-card-hover: var(--fl-shadow-8);
+		--shadow-popover: var(--fl-shadow-16);
+		--shadow-modal: var(--fl-shadow-28);
+		--shadow-header: var(--fl-shadow-2);
+
+		/* Motion */
+		--ease-standard: var(--fl-curve-decelerate-mid);
+		--ease-exit: var(--fl-curve-accelerate-mid);
+		--ease-emphasis: var(--fl-curve-decelerate-max);
+		--transition-fast: var(--fl-duration-fast) var(--ease-standard);
+		--transition-base: var(--fl-duration-normal) var(--ease-standard);
+		--transition-slow: var(--fl-duration-slow) var(--ease-standard);
+
+		/* Layout */
+		--shell-width: 1280px;
+		--shell-pad: clamp(1rem, 4vw, 2.5rem);
+		--content-width: 68ch; /* prose measure */
+		--article-width: 45rem; /* 720px body column */
+		--docs-nav-width: 14rem; /* 224px docs tree */
+		--rail-width: 13.5rem; /* 216px article rail */
+		--nav-height: 3.5rem; /* 56px command bar */
+		--avatar-size-xs: 1.25rem;
+		--avatar-size-sm: 1.5rem;
+		--avatar-size-md: 2rem;
+		--avatar-size-lg: 2.5rem;
+		--control-height: 2rem; /* 32px Fluent medium control */
+		--control-height-lg: 2.5rem; /* 40px */
+	}
+}
+
+/* Fluent focus ring: 2px of the scheme's contrast colour, 2px clear of the box. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+}
+
+/* The theme switcher pins the scheme; with no class, the OS preference wins. */
+@supports (color: light-dark(#000, #fff)) {
+	:root.light {
+		color-scheme: light;
+	}
+
+	:root.dark {
+		color-scheme: dark;
+	}
+}

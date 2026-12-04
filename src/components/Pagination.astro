@@ -1,0 +1,37 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+	/** Path of the first page, e.g. "/posts" */
+	basePath: string;
+	cursor?: string;
+	nextCursor?: string;
+}
+
+const { basePath, cursor, nextCursor } = Astro.props;
+---
+
+{
+	(cursor || nextCursor) && (
+		<nav class="pagination" aria-label="Pagination">
+			{cursor ? (
+				<a href={basePath} class="btn btn--secondary btn--sm">
+					<Icon name="chevron-left" size={16} />
+					First page
+				</a>
+			) : (
+				<span />
+			)}
+			{nextCursor && (
+				<a
+					href={`${basePath}?cursor=${encodeURIComponent(nextCursor)}`}
+					class="btn btn--secondary btn--sm"
+					style="margin-inline-start:auto"
+				>
+					Older posts
+					<Icon name="chevron-right" size={16} />
+				</a>
+			)}
+		</nav>
+	)
+}

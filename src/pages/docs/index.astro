@@ -1,0 +1,170 @@
+---
+import Base from "../../layouts/Base.astro";
+import DocCard from "../../components/DocCard.astro";
+import Icon from "../../components/Icon.astro";
+import { getDocumentation, groupDocumentation } from "../../utils/documentation";
+
+const { entries: docs, cacheHints } = await getDocumentation();
+if (Astro.cache?.enabled) {
+	for (const hint of cacheHints) Astro.cache.set(hint);
+}
+const groups = groupDocumentation(docs);
+
+const intro: Record<string, string> = {
+	Foundations:
+		"The primitives: colour, type, spacing, elevation and motion — and how each one becomes a token.",
+	Components:
+		"The pieces the templates are built from: cards, navigation, search and the article layout.",
+	Guides:
+		"Practical work: writing in the admin, changing the brand, and taking the site live.",
+};
+
+const start = docs.find((doc) => doc.id === "getting-started") ?? docs[0] ?? null;
+---
+
+<Base
+	title="Documentation"
+	description="How the Fluent theme for EmDash is built: tokens, components, layout and deployment."
+>
+	<header class="band page-header page-header--line">
+		<div class="shell docs-header-grid">
+			<div>
+				<p class="eyebrow">Documentation</p>
+				<h1 class="page-title" style="margin-top:var(--space-3)">
+					Fluent, documented.
+				</h1>
+				<p class="page-lead">
+					The theme is a set of decisions, and every decision is written down.
+					Start with the token layer, then read the components and the layouts
+					that consume it.
+				</p>
+			</div>
+			{
+				start && (
+					<a href={`/docs/${start.id}`} class="docs-start">
+						<span class="docs-start__label">Start here</span>
+						<span class="docs-start__title">{start.data.title}</span>
+						<span class="docs-start__text">
+							{start.data.excerpt ??
+								"Install the theme, run the site and publish your first page."}
+						</span>
+						<span class="docs-start__cta">
+							Read the guide
+							<Icon name="arrow-right" size={16} />
+						</span>
+					</a>
+				)
+			}
+		</div>
+	</header>
+
+	<div class="section">
+		<div class="shell stack" style="gap:var(--space-12)">
+			{
+				groups.map((group) => (
+					<section aria-labelledby={`section-${group.section.toLowerCase()}`}>
+						<div class="section-head">
+							<div>
+								<p class="eyebrow eyebrow--muted">{group.section}</p>
+								<h2
+									class="section-head__title"
+									id={`section-${group.section.toLowerCase()}`}
+									style="margin-top:var(--space-2)"
+								>
+									{group.section}
+								</h2>
+								<p class="section-head__lede">{intro[group.section]}</p>
+							</div>
+							<span class="archive-count">
+								{group.entries.length}{" "}
+								{group.entries.length === 1 ? "page" : "pages"}
+							</span>
+						</div>
+						<div class="card-grid">
+							{group.entries.map((doc) => (
+								<DocCard doc={doc} />
+							))}
+						</div>
+					</section>
+				))
+			}
+
+			{
+				groups.length === 0 && (
+					<div class="empty">
+						<h2 class="empty__title">No documentation yet</h2>
+						<p class="empty__text">
+							Add entries to the docs collection in the admin and they will
+							appear here.
+						</p>
+						{Astro.locals.user && <div class="empty__actions">
+							<a href="/_emdash/admin/content/docs/new" class="btn">
+								Create a doc
+							</a>
+						</div>}
+					</div>
+				)
+			}
+		</div>
+	</div>
+</Base>
+
+<style>
+	.docs-header-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+		align-items: end;
+		gap: var(--space-8);
+	}
+
+	.docs-start {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-5);
+		border: 1px solid var(--color-brand-border);
+		border-radius: var(--radius-panel);
+		background: var(--color-brand-tint);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.docs-start:hover {
+		background: var(--color-brand-tint-hover);
+		color: var(--color-text);
+	}
+
+	.docs-start__label {
+		font-size: var(--text-caption);
+		font-weight: var(--font-weight-semibold);
+		letter-spacing: var(--tracking-label);
+		text-transform: uppercase;
+		color: var(--color-brand-text);
+	}
+
+	.docs-start__title {
+		font-size: var(--text-subtitle-lg);
+		font-weight: var(--font-weight-semibold);
+	}
+
+	.docs-start__text {
+		font-size: var(--text-body);
+		line-height: 1.5;
+		color: var(--color-text-secondary);
+	}
+
+	.docs-start__cta {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		margin-block-start: var(--space-2);
+		font-size: var(--text-body);
+		font-weight: var(--font-weight-semibold);
+		color: var(--color-brand-text);
+	}
+
+	@media (max-width: 860px) {
+		.docs-header-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
