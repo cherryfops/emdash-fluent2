@@ -33,9 +33,13 @@ npm ci
 npm run dev
 ```
 
-Open [the local EmDash admin](http://localhost:4321/_emdash/admin) using the port Astro prints. The setup wizard asks for a **site title**, a **site URL** and a passkey, then lets you choose **Sample content** to install the example entries or **Empty site** to start with empty collections.
+Append `/_emdash/admin` to the local URL Astro prints and open it in your browser. For example, if Astro prints `http://localhost:4321/`, open `http://localhost:4321/_emdash/admin`.
 
-Passkeys need a secure context. `http://localhost` counts; plain HTTP over a LAN IP address does not. If the browser has no platform authenticator, the dev server prints a one-time bypass URL in the terminal — open it in the same browser to finish setup without a passkey. A Node SQLite `ExperimentalWarning` in the terminal may appear on some Node versions; it is expected and harmless.
+1. Enter a **Site Title** and optional **Tagline**. Choose **Sample content** for the example entries and covers or **Empty site** for the same content model with empty collections. To restore an exported `.emdash` package, choose **Import an existing EmDash site**.
+2. Enter **Your Email** and optionally **Your Name** for the administrator account.
+3. Register a passkey, then select **Open the dashboard** for a new site or **Continue to import** for an existing export.
+
+Passkeys work on HTTPS and on `http://localhost`. If you cannot register one while running `npm run dev`, open the **Dev bypass** URL printed in the terminal to sign in as a local development administrator. The shortcut imports sample content by default. Append `&content=0` to the printed bypass URL to start with empty collections on a fresh database.
 
 [View a screenshot of the sample site](docs/screenshots/demo-screenshot.png)
 
@@ -45,11 +49,11 @@ Manage posts, docs and pages in EmDash. The theme includes category and tag arch
 
 Set brand overrides in [`src/styles/theme.css`](src/styles/theme.css). The [design notes](docs/DESIGN.md) cover the token map, typography and colour schemes.
 
-The [Astro routes](src/pages/) control how entries render. For a fresh install, the [seed](seed/seed.json) defines the initial content model. Use the EmDash admin to change an existing site. The checked-in seed and media are enough to run the theme; regenerating them is optional. `npm run seed` rebuilds the sample content and needs **Python 3**; `npm run covers` also needs **Pillow** (`pip install pillow`) to redraw the cover art.
+The [Astro routes](src/pages/) control how entries render. For a fresh install, the [seed](seed/seed.json) defines the initial content model. Use the EmDash admin to change an existing site. The checked-in seed and media are enough to run the theme. If you edit the seed sources in `tools/`, run `npm run seed` with **Python 3** to regenerate the seed. Redrawing the cover art with `npm run covers` also requires **Pillow**.
 
 ## Deploy
 
-The Node server uses SQLite and local media. From the project root, set your public HTTPS origin at build time and run the server behind a reverse proxy.
+The Node server uses SQLite and local media. Set `SITE_URL` to your public HTTPS origin at build time, for example `https://example.com`, and run the server behind a reverse proxy. The build uses this origin for Astro URLs and for EmDash production setup and passkeys. For an existing site, the **Site URL** under **Settings → General** takes precedence for canonical links, RSS, sitemaps and `robots.txt`.
 
 Linux and macOS:
 
@@ -75,7 +79,7 @@ set PORT=4321
 npm start
 ```
 
-Or set the same variables in your host’s environment or dashboard. The names EmDash reads are listed in [`.env.example`](.env.example).
+Or set the same variables in your host’s environment or dashboard. [`.env.example`](.env.example) lists the project’s environment variables.
 
 Keep `data.db` and `uploads/` on persistent storage and back them up together. For setup with sample content, keep `seed/media/` available at the path used during the build. When the site is ready for indexing, select **Go live** under **Settings → General → Site Status**.
 
