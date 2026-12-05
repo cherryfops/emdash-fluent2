@@ -7,7 +7,7 @@
 A publishing theme for EmDash, built on Astro and Microsoft’s Fluent 2 design language. Long-form articles have a dedicated reading column, documentation is grouped by section, and standalone pages can use default, wide or landing layouts. A shared set of CSS tokens controls colour, typography and spacing across the light and dark schemes.
 
 <p align="center">
-  <a href="https://emdashcms.com"><img alt="EmDash 1.7" src="https://img.shields.io/badge/EmDash-1.7-0F6CBD?style=for-the-badge"></a>
+  <a href="https://emdashcms.com"><img alt="EmDash 1.7" src="https://img.shields.io/badge/EmDash-1.7-F48120?style=for-the-badge"></a>
   <a href="https://astro.build"><img alt="Astro 7" src="https://img.shields.io/badge/Astro-7-663399?style=for-the-badge&amp;logo=astro&amp;logoColor=white"></a>
   <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&amp;logo=typescript&amp;logoColor=white"></a>
   <a href="https://nodejs.org"><img alt="Node.js 22.23.4 or later" src="https://img.shields.io/badge/Node.js-22.23.4%2B-287233?style=for-the-badge&amp;logo=nodedotjs&amp;logoColor=white"></a>
